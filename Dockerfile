@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # uv is pulled from its official image: multi-arch, pinnable, no curl | sh.
 # ---------------------------------------------------------------------------
-ARG UV_VERSION=0.9.7
+ARG UV_VERSION=0.13.16
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 FROM node:24.15.0-bookworm
