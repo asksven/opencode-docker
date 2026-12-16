@@ -1,23 +1,68 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "enabledManagers": ["regex"],
-  "regexManagers": [
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
     {
-      "description": "Track the opencode 1.x version pinned in the Dockerfile ARG",
-      "fileMatch": ["(^|/)Dockerfile$"],
+      "description": "Track the 1.x opencode version pinned in the Dockerfile ARG",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
       "matchStrings": [
         "^ARG OPENCODE_VERSION=(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\s*$"
       ],
       "depNameTemplate": "opencode-ai",
       "datasourceTemplate": "npm",
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "Track hadolint release pinned in the Dockerfile ARG",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "^ARG HADOLINT_VERSION=(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\s*$"
+      ],
+      "depNameTemplate": "hadolint/hadolint",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Track GitLab CLI release pinned in the Dockerfile ARG",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "^ARG GLAB_VERSION=(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\s*$"
+      ],
+      "depNameTemplate": "gitlab-org/cli",
+      "datasourceTemplate": "gitlab-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Track Python version pinned in the Dockerfile ARG (uv python install)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "^ARG PYTHON_VERSION=(?<currentValue>3\\.[0-9]+)\\s*$"
+      ],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "python-version",
+      "versioningTemplate": "python"
     }
   ],
   "packageRules": [
     {
-      "description": "Restrict to the opencode 1.x line; 2.x ships as a separate @opencode/cli package and separate image",
-      "matchPackageNames": ["opencode-ai"],
+      "description": "Restrict to the intended opencode line",
+      "matchPackageNames": [
+        "opencode-ai"
+      ],
       "allowedVersions": "<2.0.0"
     }
   ]
