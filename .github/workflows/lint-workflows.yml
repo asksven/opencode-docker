@@ -1,0 +1,41 @@
+name: Lint workflows
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run actionlint
+        run: |
+          bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash)
+          ./actionlint -color
+
+      - name: Verify every referenced action and tag exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -rhoE 'uses: [A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[^[:space:]]+' .github/workflows \
+            | sed 's/^uses: //' | sort -u | while read -r ref; do
+              repo="${ref%%@*}"
+              ver="${ref##*@}"
+              case "$repo" in ./*|docker://*) continue ;; esac
+              if git ls-remote --exit-code "https://github.com/${repo}" "refs/tags/${ver}" >/dev/null 2>&1 \
+                 || git ls-remote --exit-code "https://github.com/${repo}" "refs/heads/${ver}" >/dev/null 2>&1; then
+                echo "ok ${ref}"
+              else
+                echo "MISSING ${ref}"
+                exit 1
+              fi
+            done
