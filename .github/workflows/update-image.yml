@@ -85,6 +85,7 @@ jobs:
     if: ${{ needs.check.outputs.needs_update == 'true' }}
     permissions:
       contents: read
+      packages: read
     uses: ./.github/workflows/test-image.yml
     with:
       opencode_version: ${{ needs.check.outputs.version }}
