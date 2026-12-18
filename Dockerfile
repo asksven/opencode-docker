@@ -6,7 +6,7 @@
 ARG UV_VERSION=0.9.7
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
-FROM node:24.15.0-bookworm
+FROM node:24.24.0-bookworm
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
