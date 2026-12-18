@@ -4,7 +4,8 @@ name: Update Docker Image
 # Detection no longer polls the releases feed: Renovate watches the npm
 # "opencode-ai" package (see renovate.json), opens a PR bumping the pinned
 # OPENCODE_VERSION in the Dockerfile, and this workflow builds+pushes when that
-# bump (or another Dockerfile/entrypoint/workflow change) lands on main.
+# bump (or another Dockerfile/entrypoint change) lands on main. Workflow-only
+# changes never trigger a rebuild or re-tag.
 on:
   push:
     branches:
@@ -12,7 +13,6 @@ on:
     paths:
       - Dockerfile
       - entrypoint.sh
-      - .github/workflows/update-image.yml
   workflow_dispatch:
     inputs:
       force_rebuild:
