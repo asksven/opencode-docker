@@ -1,0 +1,65 @@
+name: Container scan (daily, grype)
+
+# Scans the PUBLISHED :latest image once a day (and on demand) and renders the
+# findings into the job summary. PR builds are scanned by test-image.yml, so
+# this workflow intentionally has NO pull_request trigger.
+#
+# Advisory by design: the base image carries many OS-package CVEs, so a
+# failing gate would be red permanently. Findings are reported in the job
+# summary and the step log; nothing here blocks a build or a publish.
+on:
+  schedule:
+    - cron: '0 0 * * *'   # daily at 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: scan-published-latest
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Log in to GitHub Container Registry (read-only)
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull published latest image
+        id: pull
+        run: |
+          set -euo pipefail
+          image="ghcr.io/asksven/opencode-docker:latest"
+          docker pull "$image"
+          digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "Scanning ${digest}"
+
+      - name: Scan image with grype (advisory)
+        id: grype
+        uses: anchore/scan-action@v7
+        with:
+          image: ${{ steps.pull.outputs.image }}
+          fail-build: false
+          severity-cutoff: high
+          output-format: json
+          output-file: grype-results.json
+
+      - name: Publish grype findings to the job summary
+        if: always()
+        run: |
+          python3 tests/grype-summary.py grype-results.json \
+            "${{ steps.pull.outputs.image }} (${{ steps.pull.outputs.digest }})" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
