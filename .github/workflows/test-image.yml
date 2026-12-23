@@ -1,12 +1,15 @@
 name: Test Docker Image
 
+# Same path filter as the image BUILD (push to main in update-image.yml):
+# any change that does not produce a new image does not need the full test
+# either. PRs changing Dockerfile, entrypoint.sh or update-image.yml get the
+# build + entrypoint test + smoke tests + advisory grype scan; anything else
+# is lint only (lint-workflows.yml).
 on:
   pull_request:
     paths:
       - Dockerfile
       - entrypoint.sh
-      - tests/**
-      - .github/workflows/test-image.yml
       - .github/workflows/update-image.yml
   workflow_call:
     inputs:
@@ -80,3 +83,15 @@ jobs:
 
       - name: Smoke test the built image
         run: bash tests/test-image.sh opencode-docker:entrypoint-test "${{ steps.oc.outputs.version }}"
+
+      # Advisory by design: the base image currently carries OS-package CVEs, so
+      # a failing gate would block every publish. Findings are printed (table)
+      # in this step's log and tracked by the daily scheduled scan; this step
+      # never fails the run.
+      - name: Scan image with grype (advisory)
+        uses: anchore/scan-action@v7
+        with:
+          image: opencode-docker:entrypoint-test
+          fail-build: false
+          severity-cutoff: high
+          output-format: table
