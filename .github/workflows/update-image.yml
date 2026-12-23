@@ -5,6 +5,11 @@ name: Update Docker Image
 # "opencode-ai" package (see renovate.json), opens a PR bumping the pinned
 # OPENCODE_VERSION in the Dockerfile, and this workflow builds+pushes when that
 # bump (or another Dockerfile/entrypoint/workflow change) lands on main.
+#
+# Image tags are EPOCH tags: the first publish of an opencode version is
+# <version> (epoch 0); every later publish of the SAME version (Dockerfile,
+# entrypoint or update-image.yml changed while OPENCODE_VERSION stayed) gets
+# <version>-1, <version>-2, ... derived from the tags already in the registry.
 on:
   push:
     branches:
@@ -37,6 +42,7 @@ jobs:
     outputs:
       needs_update: ${{ steps.read.outputs.needs_update }}
       version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -79,6 +85,30 @@ jobs:
             fi
           fi
           echo "needs_update=true" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve epoch image tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.read.outputs.version }}"
+          pkg="${IMAGE#ghcr.io/}"
+          token="$(curl -fsS -u "${GITHUB_ACTOR}:${GH_TOKEN}" \
+            "https://ghcr.io/token?scope=repository:${pkg}:pull" | jq -r .token)"
+          tags="$(curl -fsS -H "Authorization: Bearer ${token}" \
+            "https://ghcr.io/v2/${pkg}/tags/list?n=1000" | jq -r '.tags[]? // empty')"
+          # Epoch rule: first publish of a version is <version>, each later
+          # publish of the same version is <version>-<N> (N = max existing + 1).
+          if grep -qx -- "${version}" <<<"${tags}"; then
+            esc="${version//./\\.}"
+            last="$(grep -E "^${esc}-[0-9]+$" <<<"${tags}" | sed -E "s/^${esc}-//" | sort -n | tail -1 || true)"
+            tag="${version}-$(( ${last:-0} + 1 ))"
+          else
+            tag="${version}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Resolved image tag: ${tag}"
 
   test:
     needs: check
@@ -129,8 +159,8 @@ jobs:
           build-args: |
             OPENCODE_VERSION=${{ needs.check.outputs.version }}
           tags: |
-            ${{ env.IMAGE }}:${{ needs.check.outputs.version }}
+            ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
             ${{ env.IMAGE }}:latest
 
       - name: Inspect image
-        run: docker buildx imagetools inspect "${{ env.IMAGE }}:${{ needs.check.outputs.version }}"
+        run: docker buildx imagetools inspect "${{ env.IMAGE }}:${{ needs.check.outputs.tag }}"
