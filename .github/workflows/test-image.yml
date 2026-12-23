@@ -82,16 +82,31 @@ jobs:
         run: bash tests/test-entrypoint.sh opencode-docker:entrypoint-test
 
       - name: Smoke test the built image
-        run: bash tests/test-image.sh opencode-docker:entrypoint-test "${{ steps.oc.outputs.version }}"
+        run: |
+          set -euo pipefail
+          bash tests/test-image.sh opencode-docker:entrypoint-test "${{ steps.oc.outputs.version }}" | tee /tmp/smoke.log
+          {
+            echo "### Smoke tests: PASSED"
+            echo
+            echo '```'
+            cat /tmp/smoke.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Advisory by design: the base image currently carries OS-package CVEs, so
-      # a failing gate would block every publish. Findings are printed (table)
-      # in this step's log and tracked by the daily scheduled scan; this step
+      # a failing gate would block every publish. Findings are rendered into the
+      # job summary (visible on the PR) AND kept in the step log; this step
       # never fails the run.
       - name: Scan image with grype (advisory)
+        id: grype
         uses: anchore/scan-action@v7
         with:
           image: opencode-docker:entrypoint-test
           fail-build: false
           severity-cutoff: high
-          output-format: table
+          output-format: json
+          output-file: grype-results.json
+
+      - name: Publish grype findings to the job summary
+        if: always()
+        run: python3 tests/grype-summary.py grype-results.json | tee -a "$GITHUB_STEP_SUMMARY"
