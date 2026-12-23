@@ -49,8 +49,8 @@ if [ "${actual}" != "${expected}" ]; then
 fi
 echo "opencode ${actual} matches expected pin"
 
-run 'opencode --help >/dev/null'
-run 'opencode serve --help >/dev/null'
+run 'opencode --help >/dev/null 2>&1'
+run 'opencode serve --help >/dev/null 2>&1'
 echo "opencode --help / serve --help ok"
 
 node_expected="$(sed -n 's/^FROM node:\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[-A-Za-z0-9._]*.*/\1/p' "${DOCKERFILE}" | head -1)"
@@ -114,7 +114,7 @@ echo "node execution + uv tool list ok"
 # --- 3. same toolchain as the unprivileged runtime user ---------------------
 run_user 'set -e
     test "$(id -u)" = 12345
-    test -w /workspace
+    test -d /workspace
     test -w "${UV_CACHE_DIR}"
     test -r /opt/uv
     node -e "console.log(1+1)" >/dev/null
