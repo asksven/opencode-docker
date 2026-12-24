@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a grype JSON report as a markdown summary (GitHub job summary).
 
-Usage: grype-summary.py [grype-results.json]
+Usage: grype-summary.py [grype-results.json] [image-label]
 
 Prints markdown to stdout so it can be appended to $GITHUB_STEP_SUMMARY and
 also tee'd into the step log. Never fails the build: a missing/unreadable
@@ -16,6 +16,7 @@ SEV_ORDER = ["Critical", "High", "Medium", "Low", "Negligible", "Unknown"]
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else "grype-results.json"
+    label = sys.argv[2] if len(sys.argv) > 2 else ""
     out = []
     try:
         with open(path) as f:
@@ -47,7 +48,10 @@ def main():
     total = sum(counts.values())
     out.append("### Container scan (grype, advisory)")
     out.append("")
-    out.append("Scanned the image built from this PR; findings never block the build.")
+    if label:
+        out.append("Scanned image: `%s` (advisory - findings never block the build)." % label)
+    else:
+        out.append("Scanned the image built from this PR; findings never block the build.")
     out.append("")
     if db:
         out.append("Database: `%s`. " % db)
