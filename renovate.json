@@ -55,6 +55,19 @@
       "depNameTemplate": "python",
       "datasourceTemplate": "python-version",
       "versioningTemplate": "python"
+    },
+    {
+      "description": "Track the herdr-core version pinned in the Dockerfile ARG (github-tags datasource)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "^ARG HERDR_CORE_VERSION=(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\s*$"
+      ],
+      "depNameTemplate": "herdrdev/herdr-core",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
@@ -64,6 +77,13 @@
         "opencode-ai"
       ],
       "allowedVersions": "<2.0.0"
+    },
+    {
+      "description": "herdr-core is pre-1.0; hold this image on the 0.x line",
+      "matchPackageNames": [
+        "herdrdev/herdr-core"
+      ],
+      "allowedVersions": "<1.0.0"
     }
   ]
 }

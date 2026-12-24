@@ -55,6 +55,38 @@ docker run --rm \
 
 When the socket is mounted and the container uses the default root-starting entrypoint, the entrypoint grants the unprivileged process access through the socket's numeric group ID. Overriding the container user bypasses this setup and may make a `0660` socket inaccessible unless its groups are configured externally. Docker socket access is effectively root-level access to the host, so only enable this mount for trusted workloads.
 
+### Herdr (herdr-core)
+
+The image bundles `herdr-core` (the `hc` orchestration binary) so a container can host its opencode process under herdr and expose the session to a herdr client (app or `hc`) over SSH. The version is pinned in the Dockerfile as `ARG HERDR_CORE_VERSION` and maintained by Renovate via the `herdrdev/herdr-core` GitHub tags datasource. herdr does not access models; the agent keeps its own provider route.
+
+```bash
+hc --version          # confirm the bundled herdr-core binary
+docker compose exec opencode hc --version
+```
+
+To run opencode as a herdr-hosted session instead of the default standalone server, override the `opencode` service command:
+
+```yaml
+services:
+  opencode:
+    image: ghcr.io/asksven/opencode-docker:latest
+    command: sh -c "hc server start && hc run --name opencode opencode serve --hostname 0.0.0.0 --port 4096 --print-logs --log-level DEBUG"
+```
+
+Then confirm the session is hosted inside the container:
+
+```bash
+docker compose up -d
+docker compose exec opencode hc ls   # shows the "opencode" terminal
+```
+
+From a herdr client (app or `hc`), add that machine and attach to the opencode session over SSH:
+
+```bash
+hc machine add --name <box> --via 'ssh <user>@<host> docker exec -i opencode'
+hc ls
+hc attach <box>/opencode
+
 ### LLM Provider Authentication
 
 To authenticate with LLM providers, you can create an `auth.json` file in the `/home/opencode/.local/share/opencode` directory with the following structure:
