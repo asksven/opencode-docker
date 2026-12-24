@@ -86,6 +86,13 @@ if [ -n "${glab_expected}" ]; then
     echo "glab ${glab_expected} ok"
 fi
 
+herdr_expected="$(dockerfile_arg HERDR_CORE_VERSION)"
+if [ -n "${herdr_expected}" ]; then
+    run "hc --version | grep -qF 'hc ${herdr_expected}'" || fail "herdr-core version mismatch (expected ${herdr_expected})"
+    run_user "hc --version | grep -qF 'hc ${herdr_expected}'" || fail "herdr-core not usable by the runtime user"
+    echo "herdr-core ${herdr_expected} ok (root + runtime user)"
+fi
+
 # --- 2. toolchain present and usable ----------------------------------------
 for cmd in \
     'node --version' \
